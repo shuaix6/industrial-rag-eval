@@ -1,4 +1,7 @@
 import json
+import math
+import os
+import shutil
 
 import chromadb
 
@@ -54,6 +57,17 @@ def build_prompt(question, hits):
     ]
 
 
+def wilson(k, n, z=1.96):
+    """k 命中 / n 总数 → 95% 置信区间 (下界, 上界)"""
+    if n == 0:
+        return 0.0, 1.0
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return c - h, c + h
+
+
 def judge_hit(expected, got):
     """比对标准答案片号和实际返回的片号，返回 hit / partial / miss / -"""
     if not expected:
@@ -93,6 +107,25 @@ def run_one(col, item):
     }
 
 
+def load_old_judge():
+    """读上一版结果里的人工判定，重跑时保留。
+    没有这一层，重跑一次 gate3/gate4 就会被清空（12-09 实际发生过）。"""
+    try:
+        with open(OUT, encoding="utf-8") as f:
+            old = json.load(f)
+    except FileNotFoundError:
+        return {}
+    keep = {}
+    for r in old:
+        if r.get("gate3") or r.get("gate4"):
+            keep[r["qid"]] = (
+                r.get("gate3", ""),
+                r.get("gate4", ""),
+                r.get("judge_note", ""),
+            )
+    return keep
+
+
 def main():
     with open(TESTSET, encoding="utf-8") as f:
         items = json.load(f)
@@ -108,6 +141,15 @@ def main():
         print(f"      {r['hit']}  答案 {len(r['answer'])} 字")
         results.append(r)
 
+    old_judge = load_old_judge()
+    for r in results:
+        if r["qid"] in old_judge:
+            r["gate3"], r["gate4"], r["judge_note"] = old_judge[r["qid"]]
+            print(f"      qid {r['qid']} 沿用旧判定：{r['gate3']} / {r['gate4']}")
+
+    if os.path.exists(OUT):
+        shutil.copy(OUT, OUT.replace(".json", "_prev.json"))
+
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(results, f, ensure_ascii=False, indent=2)
 
@@ -117,6 +159,12 @@ def main():
     print(f"\n写完 {OUT}")
     print(
         f"hit {count['hit']} / partial {count['partial']} / miss {count['miss']} / - {count['-']}")
+
+    n2 = count["hit"] + count["partial"] + count["miss"]
+    if n2 > 0:
+        lo, hi = wilson(count["hit"], n2)
+        print(f"命中率@3 {count['hit']}/{n2} = {count['hit']/n2:.1%}"
+              f"   95% CI [{lo:.1%}, {hi:.1%}]   (假定各题独立)")
 
 
 if __name__ == "__main__":
