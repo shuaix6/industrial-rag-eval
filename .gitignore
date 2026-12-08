@@ -18,6 +18,8 @@ _practice/
 # 运行产物（程序跑出来的东西，不进仓库）
 *.log
 results_*.json
+# 例外：v1 里有人工填的 gate3/gate4 判定，重建不出来，必须进版本
+!results_v1.json
 practice*.json
 
 # 环境变量与密钥（绝对不能进仓库）
