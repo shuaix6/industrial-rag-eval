@@ -13,9 +13,9 @@ HEADERS = {"Authorization": f"Bearer {key}",
 MODEL = "text-embedding-v4"
 DIM = 1024
 BATCH = 10
-SRC = os.path.join("片", "500.jsonl")
-OUT_DIR = "向量"
-OUT = os.path.join(OUT_DIR, "500_tev4_d1024.jsonl")
+SRC = os.getenv("CHUNK_SRC", os.path.join("片", "500.jsonl"))
+OUT_DIR = os.getenv("VEC_DIR", "向量")
+OUT = os.getenv("VEC_OUT", os.path.join(OUT_DIR, "500_tev4_d1024.jsonl"))
 
 
 def load_piecces(path):
