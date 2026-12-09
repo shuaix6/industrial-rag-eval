@@ -4,16 +4,20 @@ from pypdf import PdfReader
 
 logging.getLogger("pypdf").setLevel(logging.ERROR)
 
-os.makedirs("文本", exist_ok=True)
-files = os.listdir("手册")
+# 换文档不用改代码：设环境变量 IN_DIR / OUT_DIR 即可（不设就用默认值）
+IN_DIR = os.getenv("IN_DIR", "手册")
+OUT_DIR = os.getenv("OUT_DIR", "文本")
+
+os.makedirs(OUT_DIR, exist_ok=True)
+files = os.listdir(IN_DIR)
 total = 0
 skipped = 0
 
 for name in files:
     if name.lower().endswith(".pdf"):
-        path = os.path.join("手册", name)
+        path = os.path.join(IN_DIR, name)
 
-        out = os.path.join("文本", name[:-4] + ".txt")
+        out = os.path.join(OUT_DIR, name[:-4] + ".txt")
         if os.path.exists(out):
             print(name, "→ 已存在，跳过")
             skipped = skipped + 1
