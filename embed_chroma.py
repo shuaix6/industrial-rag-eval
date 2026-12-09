@@ -5,9 +5,10 @@ import chromadb
 
 from embed import embed_batch
 
-DB_DIR = "chroma_db"
-COLLECTION = "manual_500"
-SRC = os.path.join("向量", "500_tev4_d1024.jsonl")
+# 换文档不用改代码：三个都能用环境变量覆盖
+DB_DIR = os.getenv("DB_DIR", "chroma_db")
+COLLECTION = os.getenv("COLLECTION", "manual_500")
+SRC = os.getenv("VEC_SRC", os.path.join("向量", "500_tev4_d1024.jsonl"))
 BATCH = 500
 
 
